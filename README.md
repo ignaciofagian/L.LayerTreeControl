@@ -2,133 +2,247 @@
 
 [![npm version](https://img.shields.io/npm/v/leaflet-layer-tree.svg)](https://www.npmjs.com/package/leaflet-layer-tree)
 [![license](https://img.shields.io/github/license/ignaciofagian/L.LayerTreeControl.svg)](LICENSE)
-[![Leaflet](https://img.shields.io/badge/leaflet-%E2%89%A51.0-green)](https://leafletjs.com/)
+[![Leaflet 1.9 and 2.0](https://img.shields.io/badge/Leaflet-1.9%20%7C%202.0-199900)](https://leafletjs.com/)
 
-A Leaflet plugin to group Leaflet, WMS and ArcGIS layers in a **nested tree** with per-layer legends.
+A Leaflet control that groups your layers in a tree with their legends: plain Leaflet layers, WMS services and
+ArcGIS map services, in nested groups you can turn on and off.
 
-![Screenshot](screenshot.png)
+![The layer tree over a world map, with WMS boundaries and cities, their legends, and nested groups](screenshot.png)
 
-**[Live demo →](https://ignaciofagian.github.io/L.LayerTreeControl/example)**
+**Demos:** [Leaflet 2](https://ignaciofagian.github.io/L.LayerTreeControl/example/) ·
+[Leaflet 1.9](https://ignaciofagian.github.io/L.LayerTreeControl/example/v1.html) ·
+[script tag and ArcGIS](https://ignaciofagian.github.io/L.LayerTreeControl/example/global.html)
 
 ## Features
 
-- Nested tree with group / leaf nodes, expand & collapse
-- Per-layer WMS `GetLegendGraphic` legends out of the box
-- ArcGIS Dynamic Map Service support via `esri-leaflet`
-- Custom tree definition for any Leaflet `TileLayer` / `WMSLayer`
-- No framework dependency — plain Leaflet plugin
+- Nested groups of any depth, opened and closed with a chevron as in QGIS and ArcGIS Pro
+- Legends: WMS `GetLegendGraphic` images out of the box, ArcGIS legend swatches, or your own images
+- ArcGIS map services: the service's sublayers become a tree that sets which sublayers the map draws
+- Looks like Leaflet's own layers control, and works with the keyboard and screen readers
+- One release for Leaflet 1.9 and 2.0, as an ES module or a plain script
+- Your own layer types through providers, and TypeScript types
+
+## Requirements
+
+- Leaflet 1.9 or 2.0
+- [esri-leaflet](https://github.com/Esri/esri-leaflet) 3 for ArcGIS layers. It supports Leaflet 1.x only for now,
+  so ArcGIS layers need Leaflet 1.9.
+- [Baseline 2022](https://web.dev/baseline) browsers, the same as Leaflet 2: Safari 15.4+ and current Chrome, Edge
+  and Firefox
 
 ## Install
 
+### With a bundler
+
 ```bash
-npm install leaflet-layer-tree
+npm install leaflet leaflet-layer-tree
 ```
 
-Or via CDN:
+```js
+import { LayerTreeControl } from 'leaflet-layer-tree';
+import 'leaflet-layer-tree/LayerTreeControl.css';
+```
+
+### As a module from a CDN
 
 ```html
-<link rel="stylesheet" href="https://unpkg.com/leaflet-layer-tree/src/L.LayerTreeControl.css" />
-<script src="https://unpkg.com/leaflet-layer-tree/src/L.LayerTreeControl.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/leaflet-layer-tree@2/src/LayerTreeControl.css"
+/>
+<script type="importmap">
+  {
+    "imports": {
+      "leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js",
+      "leaflet-layer-tree": "https://cdn.jsdelivr.net/npm/leaflet-layer-tree@2/dist/leaflet-layer-tree.js"
+    }
+  }
+</script>
+<script type="module">
+  import { LayerTreeControl } from 'leaflet-layer-tree';
+</script>
 ```
 
-**Peer dependencies:** `leaflet >= 1.0`. ArcGIS layers additionally require [`esri-leaflet`](https://github.com/Esri/esri-leaflet).
+With Leaflet 1.9, map `leaflet` to `https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js`.
+
+### With a script tag
+
+Load the plugin's script build after Leaflet's global script, 1.9's `leaflet.js` or 2.0's `leaflet-global.js`. It
+adds `L.LayerTreeControl`.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/leaflet-layer-tree@2/src/LayerTreeControl.css"
+/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-layer-tree@2/dist/leaflet-layer-tree-global.js"></script>
+```
 
 ## Usage
 
-```javascript
-var esriSampleUsa = L.esri.dynamicMapLayer({
-  url: 'https://sampleserver6.arcgisonline.com/arcgis/rest/services/USA/MapServer',
-  opacity: 0.7,
-  layers: [],
-});
+```js
+import { LeafletMap, TileLayer, WMSTileLayer } from 'leaflet';
+import { LayerTreeControl } from 'leaflet-layer-tree';
 
-var wmsGlobalPopulation = L.tileLayer.wms('https://sedac.ciesin.columbia.edu/geoserver/wms?', {
-  layers: 'gpw-v3:gpw-v3-population-density_2000',
-  transparent: true,
-  format: 'image/png',
-});
+const map = new LeafletMap('map').setView([20, 0], 2);
+new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+}).addTo(map);
 
-var layers = [
-  { type: 'esriDynamic', name: 'Sample USA (esri)', layer: esriSampleUsa },
+const wms = (layers) =>
+  new WMSTileLayer('https://demo.mapserver.org/cgi-bin/wms', {
+    layers,
+    format: 'image/png',
+    transparent: true,
+  });
+
+new LayerTreeControl([
   {
     type: 'leaflet',
-    name: 'Custom tree',
+    name: 'Boundaries',
     children: [
-      {
-        name: 'Level 1',
-        children: [{ name: 'Global Population', layer: wmsGlobalPopulation }],
-      },
+      { name: 'Continents', layer: wms('continents') },
+      { name: 'Countries', layer: wms('country_bounds') },
     ],
   },
-];
-
-var layerTreeCtrl = new L.Control.LayerTreeControl(layers, { position: 'topright' });
-map.addControl(layerTreeCtrl);
+  { type: 'leaflet', name: 'Cities', layer: wms('cities') },
+]).addTo(map);
 ```
+
+On Leaflet 1.9 the same code works with `L.Map`, `L.TileLayer` and `L.TileLayer.WMS`. ArcGIS map services use an
+esri-leaflet layer:
+
+```js
+new L.LayerTreeControl([
+  {
+    type: 'esriDynamic',
+    name: 'USA',
+    layer: L.esri.dynamicMapLayer({
+      url: 'https://sampleserver6.arcgisonline.com/arcgis/rest/services/USA/MapServer',
+      layers: [],
+    }),
+  },
+]).addTo(map);
+```
+
+## How the tree works
+
+- Checking a row shows its layers and opens it; unchecking hides them and closes it.
+- Opening or closing a row with its chevron never changes the map. Clicking the name of a row that opens, a group or
+  a layer with a legend, opens or closes it; clicking the name of any other layer toggles it.
+- Checking a layer also checks the groups above it, because a layer only shows while its groups are on.
+- Unchecking a group keeps the layers chosen inside it, so checking it again brings them back. If none were chosen,
+  checking the group turns all of its layers on.
+- While a group is off, its rows show dimmed when you open it.
 
 ## API
 
-### `new L.Control.LayerTreeControl(layers, options)`
+### `new LayerTreeControl(layers, options)`
 
-#### Options
+`layers` is the list of [entries](#layer-entries) of the tree, in order.
 
-| Option          | Type    | Default      | Description                                        |
-| --------------- | ------- | ------------ | -------------------------------------------------- |
-| `position`      | string  | `'topright'` | Standard Leaflet control position.                 |
-| `renderLegends` | boolean | `true`       | Show per-layer legend images next to checkboxes.   |
+| Option          | Type    | Default      | Description                                                                              |
+| --------------- | ------- | ------------ | ---------------------------------------------------------------------------------------- |
+| `position`      | String  | `'topright'` | Position of the control, as for any Leaflet control.                                     |
+| `renderLegends` | Boolean | `true`       | Show the legends of the layers.                                                          |
+| `title`         | String  | `'Layers'`   | Accessible label of the layer list. Translate it, as you would Leaflet's layers control. |
 
-#### Layer object
+| Method                                              | Returns | Description                                 |
+| --------------------------------------------------- | ------- | ------------------------------------------- |
+| `addLayer(entry)`                                   | `this`  | Adds an entry at the end of the tree.       |
+| `LayerTreeControl.registerProvider(type, provider)` |         | Adds a [layer type](#your-own-layer-types). |
 
-Each entry in `layers` has a `type`:
+The control also has the methods of any Leaflet control, such as `addTo`, `remove` and `setPosition`.
 
-**`esriDynamic`** — ArcGIS Dynamic Map Service (via `esri-leaflet`)
+### Layer entries
+
+Each entry has a `type`, which says how to read it, and a `name`.
+
+**`type: 'leaflet'`**, for any Leaflet layer or a group of them:
+
+| Field      | Description                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`    | A Leaflet layer.                                                                                                                                                                |
+| `children` | The rows of a group, as `{name, layer}` or `{name, children}`, instead of a `layer`.                                                                                            |
+| `legend`   | An image URL, a list of `{imageUrl, label}` or `{imageData, label}` (base64 PNG), or `{largeImageUrl}`. WMS layers get their legend from `GetLegendGraphic` unless you set one. |
+
+**`type: 'esriDynamic'`**, for an ArcGIS map service, with esri-leaflet on Leaflet 1.9:
+
+| Field           | Description                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `layer`         | An `L.esri.dynamicMapLayer`. The control adds it to the map, and checking sublayers calls `setLayers`. |
+| `visibleLayers` | Ids of the sublayers that start checked.                                                               |
+| `subLayersList` | Only list these sublayers, as `[{id}]`.                                                                |
+| `allVisible`    | Start with every sublayer checked.                                                                     |
+
+**`type: 'esriFeature'`**, for an `L.esri.featureLayer` in `layer`: one row, checked from the start, that adds the
+layer to the map and removes it.
+
+### Your own layer types
+
+A provider turns an entry into a tree of rows and shows or hides its layers. This one loads a GeoJSON file:
 
 ```js
-{
-  type: 'esriDynamic',
-  name: 'My service',
-  layer: L.esri.dynamicMapLayer({ url, opacity, layers: [] }),
-  visibleLayers: [0, 2],   // optional, initially visible sublayer ids
-  subLayersList: [...],    // optional, restrict which sublayers are shown
-  allVisible: false        // optional, enable all sublayers on load
-}
+import { GeoJSON } from 'leaflet';
+
+LayerTreeControl.registerProvider('geojson', {
+  async load({ name, url }) {
+    const data = await (await fetch(url)).json();
+    return { name, layer: new GeoJSON(data) };
+  },
+  update(entry, map, { shown, hidden }) {
+    for (const node of hidden) if (node.layer) map.removeLayer(node.layer);
+    for (const node of shown) map.addLayer(node.layer);
+  },
+});
+
+new LayerTreeControl([{ type: 'geojson', name: 'Parks', url: 'parks.geojson' }]).addTo(map);
 ```
 
-**`leaflet`** — any Leaflet `TileLayer`, WMS layer, or a custom subtree
+- `load(entry)` returns the row, or a promise of it: `{name, checked?, children?, legend?, legendImage?}`, where
+  `legend` is a list of `{src, label?}` and `legendImage` an image URL. Add any fields your provider needs, like
+  `layer` above.
+- `update(entry, map, {shown, hidden})` runs when a checkbox changes. `shown` has the layers that became visible,
+  and `hidden` the rows that stopped being visible, groups included.
+- `init(entry, map)`, optional, runs when the entry is added to a map.
 
-```js
-{
-  type: 'leaflet',
-  name: 'My group',
-  // Either a single layer:
-  layer: aLeafletLayer,
-  // Or a subtree:
-  children: [
-    { name: 'Child A', layer: aLeafletLayer, legend: '/path/to/legend.png' },
-    { name: 'Child B', children: [...] }
-  ]
-}
-```
+With TypeScript, `LayerTreeProvider<Entry, Node>` types the entry and the rows of a provider.
 
-**`esriFeature`** — ArcGIS Feature Service *(experimental, read-only; `updateActiveLayers` is not implemented yet)*
+## Accessibility
 
-### Methods
+- The tree is a fieldset labeled by the `title` option. Each checkbox and expand button is named after its row, and
+  expand buttons tell screen readers whether they're open.
+- It works from the keyboard: Tab moves through the checkboxes and expand buttons, Space turns a row on or off, and
+  Enter or Space on an expand button opens or closes the row.
+- Checkboxes are native, so focus rings and Windows high contrast mode work as everywhere else.
 
-- `addLayer(layerObj)` — add a layer group at runtime.
-- Standard Leaflet control methods: `addTo(map)`, `remove()`, `getContainer()`.
+## Migrating from 1.x
+
+- With script tags, load `dist/leaflet-layer-tree-global.js` and `src/LayerTreeControl.css` instead of
+  `src/L.LayerTreeControl.js` and `src/L.LayerTreeControl.css`. On Leaflet 1.x, `L.Control.LayerTreeControl` and
+  `L.control.layerTreeControl()` still work; `L.LayerTreeControl` works with both versions.
+- Leaflet 1.9 or newer and Baseline 2022 browsers are required.
+- Checking a group opens it, and turns its layers on when none were chosen. Checking a layer opens its legend.
+  `esriFeature` layers start checked and can be turned off.
+- The panel has the frame of Leaflet's layers control. Checkboxes are native, without `.check-mark`, and the expand
+  icon is a `button.tree-icon`, without the plus and minus images.
+
+See the [changelog](CHANGELOG.md) for everything that changed.
 
 ## Development
 
 ```bash
 npm install
-npm run lint           # eslint on src/
-npm run format         # format with prettier
-npm run format:check   # check without writing
+npx playwright install chromium   # once, for the browser tests
+npm test                          # lint, type tests, and browser tests on Leaflet 1.9 and 2.0
+npm run build                     # dist/ and the type declarations
 ```
 
-## Contributing
-
-PRs welcome. Please open an issue first for non-trivial changes.
+The demos in `example/` load `../src` and `../dist`: run `npm run build`, then serve the repository root, for example
+with `python -m http.server`.
 
 ## License
 
