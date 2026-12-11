@@ -12,6 +12,8 @@
 - Providers get the map in `load(entry, map)`, and `update` runs once after `load` for the rows that start checked.
 - Legend items take a `style` with Leaflet path options, and draw a swatch from it: a square, a line with
   `fill: false`, or a circle with `radius` (#4).
+- `type: 'wms'` lists the layers of a WMS layer group, read from the server's GetCapabilities, with their legends.
+  Checking them sets the layer's `layers` parameter, so the map still requests one image (#5).
 
 ### Fixes
 

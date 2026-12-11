@@ -27,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   map.remove();
   container.remove();
+  vi.restoreAllMocks();
 });
 
 async function addControl(layers, options) {
@@ -605,6 +606,117 @@ describe('ArcGIS dynamic layers', () => {
     const { control } = await addCensus({ subLayersList: [{ id: 0 }, { id: 1 }, { id: 3 }] });
 
     expect(labels(control)).toEqual(['Census', 'Cities', 'Transport', 'Rails']);
+  });
+});
+
+describe('WMS services', () => {
+  const capabilities = ({ version = '1.1.1', namespace = '' } = {}) => `<?xml version="1.0"?>
+    <WMS_Capabilities version="${version}" ${namespace} xmlns:xlink="http://www.w3.org/1999/xlink">
+      <Capability>
+        <Layer>
+          <Title>Server</Title>
+          <Layer>
+            <Name>transport</Name>
+            <Title>Transport</Title>
+            <Layer>
+              <Name>roads</Name>
+              <Title>Roads</Title>
+              <Style><Name>default</Name><LegendURL><OnlineResource xlink:href="https://wms.invalid/legend/roads.png"/></LegendURL></Style>
+            </Layer>
+            <Layer><Name>rails</Name><Title>Rails</Title></Layer>
+          </Layer>
+          <Layer><Name>cities</Name><Title>Cities</Title></Layer>
+        </Layer>
+      </Capability>
+    </WMS_Capabilities>`;
+
+  async function addService(layers, { response = capabilities(), onMap = false, version } = {}) {
+    const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValue(new Response(response));
+    const layer = createWmsLayer('https://wms.invalid/service', {
+      layers,
+      ...(version && { version }),
+    });
+    if (onMap) layer.addTo(map);
+    const control = await addControl([{ type: 'wms', name: 'Transport (WMS)', layer }]);
+    await vi.waitFor(() => row(control, 'Transport (WMS)'));
+    return { control, layer, fetchSpy };
+  }
+
+  it('builds the tree of a layer group from GetCapabilities', async () => {
+    const { control, fetchSpy } = await addService('transport');
+    const url = new URL(fetchSpy.mock.calls[0][0]);
+
+    expect(labels(control)).toEqual(['Transport (WMS)', 'Roads', 'Rails']);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      service: 'WMS',
+      request: 'GetCapabilities',
+      version: '1.1.1',
+    });
+  });
+
+  it('lists every layer the WMS layer requests', async () => {
+    const { control } = await addService('transport,cities');
+
+    expect(labels(control)).toEqual(['Transport (WMS)', 'Transport', 'Roads', 'Rails', 'Cities']);
+  });
+
+  it("uses each layer's LegendURL, and GetLegendGraphic without one", async () => {
+    const { control } = await addService('transport');
+    const rails = new URL(childrenOf(row(control, 'Rails')).querySelector('img').src);
+
+    expect(childrenOf(row(control, 'Roads')).querySelector('img').src).toBe(
+      'https://wms.invalid/legend/roads.png'
+    );
+    expect(Object.fromEntries(rails.searchParams)).toMatchObject({
+      request: 'GetLegendGraphic',
+      layer: 'rails',
+    });
+  });
+
+  it('requests only the checked layers, in the order of the service', async () => {
+    const { control, layer } = await addService('transport');
+
+    toggle(row(control, 'Rails'));
+    expect(layer.wmsParams.layers).toBe('rails');
+    expect(map.hasLayer(layer)).toBe(true);
+
+    toggle(row(control, 'Roads'));
+    expect(layer.wmsParams.layers).toBe('roads,rails');
+
+    toggle(row(control, 'Transport (WMS)'));
+    expect(map.hasLayer(layer)).toBe(false);
+  });
+
+  it('starts with every layer checked when the group layer is on the map', async () => {
+    const { control, layer } = await addService('transport', { onMap: true });
+
+    expect(isChecked(row(control, 'Roads'))).toBe(true);
+    expect(isChecked(row(control, 'Rails'))).toBe(true);
+    expect(layer.wmsParams.layers).toBe('roads,rails');
+  });
+
+  it('reads WMS 1.3.0 capabilities, with their namespace', async () => {
+    const response = capabilities({
+      version: '1.3.0',
+      namespace: 'xmlns="http://www.opengis.net/wms"',
+    });
+    const { control, fetchSpy } = await addService('transport', { response, version: '1.3.0' });
+
+    expect(labels(control)).toEqual(['Transport (WMS)', 'Roads', 'Rails']);
+    expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get('version')).toBe('1.3.0');
+  });
+
+  it('shows the layer as one row when GetCapabilities fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    const layer = createWmsLayer('https://wms.invalid/service', { layers: 'transport' });
+    const control = await addControl([{ type: 'wms', name: 'Transport (WMS)', layer }]);
+    await vi.waitFor(() => row(control, 'Transport (WMS)'));
+
+    expect(labels(control)).toEqual(['Transport (WMS)']);
+    toggle(row(control, 'Transport (WMS)'));
+    expect(map.hasLayer(layer)).toBe(true);
+    expect(console.warn).toHaveBeenCalled();
   });
 });
 

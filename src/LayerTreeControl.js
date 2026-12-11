@@ -1,9 +1,11 @@
 import * as L from 'leaflet';
 import { leafletProvider } from './providers/leaflet.js';
 import { esriDynamicProvider, esriFeatureProvider } from './providers/esri.js';
+import { wmsProvider } from './providers/wms.js';
 
 /** @import {LeafletLayerConfig} from './providers/leaflet.js' */
 /** @import {EsriDynamicLayerConfig, EsriFeatureLayerConfig} from './providers/esri.js' */
+/** @import {WmsLayerConfig} from './providers/wms.js' */
 
 /**
  * @typedef {object} LayerTreeControlProps
@@ -16,6 +18,7 @@ import { esriDynamicProvider, esriFeatureProvider } from './providers/esri.js';
 /**
  * An entry of the control's `layers`: `type` picks the provider that reads the rest.
  * @typedef {({type: 'leaflet'} & LeafletLayerConfig)
+ *   | ({type: 'wms'} & WmsLayerConfig)
  *   | ({type: 'esriDynamic'} & EsriDynamicLayerConfig)
  *   | ({type: 'esriFeature'} & EsriFeatureLayerConfig)
  *   | {type: string, name: string, [key: string]: unknown}} LayerConfig
@@ -354,5 +357,6 @@ if (L.version.startsWith('1.')) {
 LayerTreeControl.mergeOptions({ position: 'topright', renderLegends: true, title: 'Layers' });
 
 LayerTreeControl.registerProvider('leaflet', leafletProvider);
+LayerTreeControl.registerProvider('wms', wmsProvider);
 LayerTreeControl.registerProvider('esriDynamic', esriDynamicProvider);
 LayerTreeControl.registerProvider('esriFeature', esriFeatureProvider);

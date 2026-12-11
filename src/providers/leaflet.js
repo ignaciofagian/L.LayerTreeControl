@@ -127,18 +127,31 @@ function svgElement(tag, attributes) {
 function wmsLegendUrl(layer) {
   if (!layer || !('wmsParams' in layer)) return undefined;
   const { layers, version } = /** @type {{layers: string, version: string}} */ (layer.wmsParams);
+  return legendGraphicUrl(layer, layers, version);
+}
+
+/**
+ * The URL of a WMS GetLegendGraphic image, from the server of a WMS tile layer.
+ * @param {Layer} layer
+ * @param {string} name The WMS layer name
+ * @param {string} version
+ */
+export function legendGraphicUrl(layer, name, version) {
+  const params = { service: 'WMS', request: 'GetLegendGraphic', format: 'image/png', layer: name };
+  return wmsRequestUrl(layer, { ...params, version });
+}
+
+/**
+ * The URL of a request to the server of a WMS tile layer.
+ * @param {Layer} layer
+ * @param {Record<string, string>} params
+ */
+export function wmsRequestUrl(layer, params) {
   // TileLayer has no public getter for its URL, in 1.x or 2.0
   const url = new URL(
     /** @type {{_url: string}} */ (/** @type {unknown} */ (layer))._url,
     document.baseURI
   );
-  const params = {
-    service: 'WMS',
-    request: 'GetLegendGraphic',
-    format: 'image/png',
-    layer: layers,
-    version,
-  };
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   return url.href;
 }

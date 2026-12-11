@@ -37,12 +37,12 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
 
-      const wms = (layers) =>
-        new WMSTileLayer('https://demo.mapserver.org/cgi-bin/wms', {
-          layers,
-          format: 'image/png',
-          transparent: true,
-        });
+      // A WMS layer group: the tree lists its layers from the server's GetCapabilities
+      const mapserver = new WMSTileLayer('https://demo.mapserver.org/cgi-bin/wms', {
+        layers: 'WMS_server',
+        format: 'image/png',
+        transparent: true,
+      });
 
       // GeoJSON layers draw their legend swatches from the same style they use on the map
       const areaStyle = { color: '#2a7', fillOpacity: 0.35 };
@@ -84,20 +84,7 @@
             { name: 'Route', layer: route, legend: [{ style: routeStyle }] },
           ],
         },
-        {
-          type: 'leaflet',
-          name: 'MapServer demo (WMS)',
-          children: [
-            {
-              name: 'Boundaries',
-              children: [
-                { name: 'Continents', layer: wms('continents') },
-                { name: 'Countries', layer: wms('country_bounds') },
-              ],
-            },
-            { name: 'Cities', layer: wms('cities') },
-          ],
-        },
+        { type: 'wms', name: 'MapServer demo (WMS)', layer: mapserver, expanded: true },
       ]).addTo(map);
     </script>
   </body>
