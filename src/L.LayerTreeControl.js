@@ -27,7 +27,7 @@ L.Control.LayerTreeControl = L.Control.extend({
       // by creating a placeholder div here, we ensure the order of layers is preserved while the data is fetched
       const container = L.DomUtil.create('div', '', treeContainer);
       esriProvider.getTree(layerId, layerName, layerObj).then(function (layersTree) {
-        treeLeaf = treeLeafUI.render(layersTree, container);
+        treeLeafUI.render(layersTree, container);
       });
     }
     // leaflet type
@@ -42,7 +42,7 @@ L.Control.LayerTreeControl = L.Control.extend({
       }
 
       leafletProvider.getTree(layerId, layerName, opts).then(function (layersTree) {
-        treeLeaf = treeLeafUI.render(layersTree, treeContainer);
+        treeLeafUI.render(layersTree, treeContainer);
       });
     }
     // esriFeature type
@@ -51,7 +51,7 @@ L.Control.LayerTreeControl = L.Control.extend({
       const container = L.DomUtil.create('div', '', treeContainer);
       this._map.addLayer(layerObj.layer);
       esriProvider.getTree(layerId, layerName, layerObj).then(function (layersTree) {
-        treeLeaf = treeLeafUI.render(layersTree, container);
+        treeLeafUI.render(layersTree, container);
       });
     }
   },
@@ -568,7 +568,7 @@ function EsriProvider(map) {
   };
 
   var updateActiveLayersFeature = function (layerObj, addSubLayersIds, delSubLayersIds) {
-    throw 'Not implemented';
+    throw new Error('Not implemented');
   };
 
   return {
@@ -662,7 +662,6 @@ function LeafletProvider(map) {
     leaf.id = layer.id;
     leaf.type = 'leaf';
     leaf.label = layer.name;
-    leaf.legend = legend;
     leaf.parentId = layer.parentId;
     leaf.legend = legendInfo;
 
