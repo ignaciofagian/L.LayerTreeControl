@@ -10,6 +10,8 @@
 - `esriDynamic` sublayers start checked from the sublayers the layer already shows, and `esriFeature` layers can
   start unchecked with `checked: false`.
 - Providers get the map in `load(entry, map)`, and `update` runs once after `load` for the rows that start checked.
+- Legend items take a `style` with Leaflet path options, and draw a swatch from it: a square, a line with
+  `fill: false`, or a circle with `radius` (#4).
 
 ### Fixes
 
