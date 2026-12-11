@@ -5,6 +5,9 @@
   "main": "./src/L.LayerTreeControl.js",
   "style": "./src/L.LayerTreeControl.css",
   "scripts": {
+    "lint": "eslint src",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -28,5 +31,9 @@
   "license": "MIT",
   "peerDependencies": {
     "leaflet": ">=1.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "prettier": "^3.3.0"
   }
 }

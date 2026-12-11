@@ -1,3 +1,5 @@
+'use strict';
+
 L.Control.LayerTreeControl = L.Control.extend({
   _map: null,
   _layers: null,
@@ -78,7 +80,7 @@ L.Control.LayerTreeControl = L.Control.extend({
     var treeLeafUI = new TreeLeafUI(layerManager, this.options.renderLegends);
     this._treeLeafUI = treeLeafUI;
 
-    for (var i in this._layers) {
+    for (var i = 0; i < this._layers.length; i++) {
       const layerObj = this._layers[i];
       this.addLayer(layerObj);
     }
@@ -92,9 +94,7 @@ L.Control.LayerTreeControl = L.Control.extend({
  */
 function LayerManager(layers, providers, map) {
   var getLayerById = function (layerId) {
-    var layer;
-    for (var i in layers) {
-      layer = layers[i].layer;
+    for (var i = 0; i < layers.length; i++) {
       if ('layertree-' + L.stamp(layers[i]) === layerId) {
         return layers[i];
       }
@@ -558,7 +558,7 @@ function EsriProvider(map) {
 
     nextLayerIds = utils.addIfNotExists(nextLayerIds, addSubLayersIds);
 
-    for (var i in delSubLayersIds) {
+    for (var i = 0; i < delSubLayersIds.length; i++) {
       nextLayerIds = nextLayerIds.filter(function (e) {
         return e !== delSubLayersIds[i];
       });
@@ -711,8 +711,23 @@ function LeafletProvider(map) {
     return undefined;
   };
 
+  // Reserves this many id slots per node for its direct children, so a
+  // child's id can encode the parent id and an index without colliding.
+  // If a node has more than this many children, the composed id will
+  // overlap with the next sibling's id space.
+  var MAX_CHILDREN_PER_NODE = 1000;
+
   var createId = function (mainId, id) {
-    return mainId * 1000 + id;
+    if (id >= MAX_CHILDREN_PER_NODE) {
+      throw new Error(
+        'L.LayerTreeControl: child index ' +
+          id +
+          ' exceeds MAX_CHILDREN_PER_NODE (' +
+          MAX_CHILDREN_PER_NODE +
+          ')'
+      );
+    }
+    return mainId * MAX_CHILDREN_PER_NODE + id;
   };
 
   var getLayersFromTree = function (ids, tree) {
@@ -720,7 +735,7 @@ function LeafletProvider(map) {
       return [tree.layer];
     }
     var layers = [];
-    for (var i in tree.children) {
+    for (var i = 0; i < tree.children.length; i++) {
       // prune predicate
       if (layers.length !== ids.length) {
         layers = layers.concat(getLayersFromTree(ids, tree.children[i]));
@@ -730,13 +745,13 @@ function LeafletProvider(map) {
   };
 
   var addLayers = function (layers) {
-    for (var i in layers) {
+    for (var i = 0; i < layers.length; i++) {
       map.addLayer(layers[i]);
     }
   };
 
   var removeLayers = function (layers) {
-    for (var i in layers) {
+    for (var i = 0; i < layers.length; i++) {
       map.removeLayer(layers[i]);
     }
   };
@@ -804,7 +819,7 @@ var utils = {
   },
 
   addIfNotExists: function (array, items) {
-    for (var i in items) {
+    for (var i = 0; i < items.length; i++) {
       array = array
         .filter(function (e) {
           return e !== items[i];
