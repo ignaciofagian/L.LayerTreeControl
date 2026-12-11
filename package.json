@@ -1,6 +1,6 @@
 {
   "name": "leaflet-layer-tree",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A Leaflet control that groups Leaflet, WMS and ArcGIS layers in a tree, with their legends",
   "type": "module",
   "exports": {
