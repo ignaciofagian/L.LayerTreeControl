@@ -1,0 +1,135 @@
+/* the frame, colors and font come from Leaflet's .leaflet-control-layers classes */
+.layer-tree-control {
+  min-width: 200px;
+  max-height: calc(100vh - 55px);
+  overflow-y: auto;
+}
+
+.layer-tree-control .layer-tree-list {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.layer-tree-control .node-header,
+.layer-tree-control .leaf-header {
+  display: flex;
+  align-items: center;
+  margin: 1px 0;
+  padding: 1px 4px 1px 0;
+  border-radius: 3px;
+}
+
+/* Leaflet's hover color for control buttons */
+.layer-tree-control .node-header:hover,
+.layer-tree-control .leaf-header:hover {
+  background-color: #f4f4f4;
+}
+
+/* disclosure chevron: points right when collapsed, down when expanded */
+.layer-tree-control .tree-icon,
+.layer-tree-control .tree-icon-space {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.layer-tree-control .tree-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: #666;
+  cursor: pointer;
+}
+
+.layer-tree-control .tree-icon::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+
+.layer-tree-control .tree-icon[aria-expanded='true']::before {
+  margin: -3px 0 0;
+  transform: rotate(45deg);
+}
+
+.layer-tree-control .tree-icon:hover {
+  color: #000;
+  background-color: rgba(0, 0, 0, 0.07);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .layer-tree-control .tree-icon::before {
+    transition:
+      transform 0.15s ease,
+      margin 0.15s ease;
+  }
+}
+
+/* native checkbox, as in Leaflet's layers control: browser focus ring and forced-colors support */
+.layer-tree-control .tree-check {
+  display: flex;
+  margin-right: 6px;
+  cursor: pointer;
+}
+
+.layer-tree-control .check-box {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* font size comes from .leaflet-control-layers label */
+.layer-tree-control .tree-label {
+  line-height: 20px;
+}
+
+.layer-tree-control .legend {
+  display: flex;
+  align-items: center;
+}
+
+.layer-tree-control .legend-img {
+  margin-right: 4px;
+  max-height: 25px;
+  max-width: 25px;
+}
+
+.layer-tree-control .legend-list,
+.layer-tree-control .legend-image {
+  margin-left: 21px;
+}
+
+.layer-tree-control .legend-list .legend {
+  margin-bottom: 4px;
+}
+
+.layer-tree-control .tree-legend-sm .legend-img {
+  max-height: 20px;
+  max-width: 20px;
+}
+
+.layer-tree-control .hidden {
+  display: none;
+}
+
+/* rows inside a group that is off keep their state but show as paused, as in QGIS and ArcGIS Pro */
+.layer-tree-control .unchecked > .tree-children {
+  opacity: 0.55;
+}
+
+.layer-tree-control .space {
+  flex: none;
+  width: 20px;
+}
