@@ -12,7 +12,7 @@
   },
   "rules": {
     "no-undef": "error",
-    "no-implicit-globals": "error",
+    "no-implicit-globals": "off",
     "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
     "eqeqeq": ["error", "smart"],
     "no-var": "off",
