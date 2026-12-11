@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Rows can start checked and open (#10). A layer already on the map starts checked, as in Leaflet's layers control,
+  and rows take `checked: true` and `expanded: true`. Rows that start checked follow the same rules as a click, and
+  the control shows their layers.
+- `esriDynamic` sublayers start checked from the sublayers the layer already shows, and `esriFeature` layers can
+  start unchecked with `checked: false`.
+- Providers get the map in `load(entry, map)`, and `update` runs once after `load` for the rows that start checked.
+
+### Fixes
+
+- `visibleLayers` sublayers are shown on the map, not only checked.
+- A group id in an ArcGIS layer's `layers` no longer keeps the whole group drawn after one of its sublayers is
+  unchecked.
+
 ## 2.0.0
 
 Supports Leaflet 1.9 and 2.0 from one release, following Leaflet's plugin guide.

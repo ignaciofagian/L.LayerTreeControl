@@ -29,7 +29,8 @@ import { esriDynamicProvider, esriFeatureProvider } from './providers/esri.js';
  * or a `legendImage` shown when the row is expanded. Providers can add the fields they need.
  * @typedef {object} TreeNode
  * @property {string} name
- * @property {boolean} [checked] Initial checkbox state
+ * @property {boolean} [checked] Start checked, as if clicked: the control shows its layers
+ * @property {boolean} [expanded] Start open
  * @property {TreeNode[]} [children]
  * @property {LegendItem[]} [legend]
  * @property {string} [legendImage]
@@ -40,7 +41,8 @@ import { esriDynamicProvider, esriFeatureProvider } from './providers/esri.js';
  * @template [Config=any]
  * @template {TreeNode} [Node=TreeNode]
  * @typedef {object} LayerTreeProvider
- * @property {(config: Config) => Node | Promise<Node>} load
+ * @property {(config: Config, map: L.Map) => Node | Promise<Node>} load
+ *   Builds the tree; `map` tells which layers are already showing.
  * @property {(config: Config, map: L.Map, changes: {shown: Node[], hidden: Node[]}) => void} update
  *   Called when a checkbox changes, with the layers that became visible and the rows that stopped being visible.
  * @property {(config: Config, map: L.Map) => void} [init] Called when the entry is added to a map
@@ -129,7 +131,22 @@ export class LayerTreeControl extends L.Control {
     const slot = L.DomUtil.create('div', '', this._list);
     const entry = { config, provider };
     provider.init?.(config, map);
-    Promise.resolve(provider.load(config)).then((node) => this._renderNode(node, slot, 1, entry));
+    Promise.resolve(provider.load(config, map)).then((node) => {
+      this._showStartState(this._renderNode(node, slot, 1, entry), entry);
+    });
+  }
+
+  /**
+   * Rows that start checked follow the same rules as a click, and their layers are shown.
+   * @param {TreeItem} root
+   * @param {Entry} entry
+   */
+  _showStartState(root, entry) {
+    // Deepest rows first, so a layer checks its groups before a group checks whether anything inside is chosen
+    const checked = [root, ...descendants(root)].filter((item) => item.checked).reverse();
+    for (const item of checked) turnOn(item);
+    const shown = [...visibleItems(root)].filter((i) => !i.node.children).map((i) => i.node);
+    if (shown.length) entry.provider.update(entry.config, this._map, { shown, hidden: [] });
   }
 
   /**
@@ -189,6 +206,7 @@ export class LayerTreeControl extends L.Control {
       'aria-controls': childrenEl.id,
     });
     item.setExpanded = (expanded) => setExpanded(toggle, childrenEl, expanded);
+    if (node.expanded) item.setExpanded(true);
     header.addEventListener('click', (e) => {
       const target = /** @type {Element} */ (e.target);
       if (!target.closest('.tree-check')) {
@@ -221,15 +239,8 @@ export class LayerTreeControl extends L.Control {
   _onToggle(item, entry) {
     const root = rootOf(item);
     const before = visibleItems(root);
-    setChecked(item, item.input.checked);
-    if (item.checked) {
-      // A row only shows if its groups are on too
-      for (let group = item.parent; group; group = group.parent) setChecked(group, true);
-      // A group turned on with nothing chosen inside shows all of its layers, so the click always shows something
-      if (item.children.length && !hasVisibleLayer(item)) {
-        for (const descendant of descendants(item)) setChecked(descendant, true);
-      }
-    }
+    if (item.input.checked) turnOn(item);
+    else setChecked(item, false);
     // The row turned on opens and the row turned off closes; the others keep how they were
     item.setExpanded?.(item.checked);
     const after = visibleItems(root);
@@ -267,6 +278,19 @@ function visibleItems(item, visible = new Set()) {
 function setChecked(item, checked) {
   item.checked = item.input.checked = checked;
   item.el.classList.toggle('unchecked', !checked);
+}
+
+/**
+ * Checks a row so that it shows: its groups turn on too, and a group with nothing chosen inside
+ * turns all of its layers on, so checking it always shows something.
+ * @param {TreeItem} item
+ */
+function turnOn(item) {
+  setChecked(item, true);
+  for (let group = item.parent; group; group = group.parent) setChecked(group, true);
+  if (item.children.length && !hasVisibleLayer(item)) {
+    for (const descendant of descendants(item)) setChecked(descendant, true);
+  }
 }
 
 /** @param {TreeItem} item */
