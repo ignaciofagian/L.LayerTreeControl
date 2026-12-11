@@ -16,20 +16,27 @@ import { leafletProvider } from './leaflet.js';
  * @typedef {object} EsriDynamicLayerConfig
  * @property {string} name
  * @property {DynamicMapLayer} layer An esri-leaflet `L.esri.dynamicMapLayer`
- * @property {number[]} [visibleLayers] Ids of the sublayers that start checked
+ * @property {number[]} [visibleLayers] Ids of the sublayers that start checked and shown; defaults to the
+ *   sublayers the layer already shows
  * @property {{id: number}[]} [subLayersList] Only list these sublayers
  * @property {boolean} [allVisible] Start with every sublayer checked
+ * @property {boolean} [expanded] Start with the service's row open
  */
 
 /**
  * @typedef {object} EsriFeatureLayerConfig
  * @property {string} name
  * @property {Layer} layer An esri-leaflet `L.esri.featureLayer`
+ * @property {boolean} [checked] Start checked and shown, the default
  */
 
 /** @typedef {{id: number, name: string, parentLayerId: number, subLayerIds: number[] | null}} Sublayer */
 /** @typedef {{layerId: number, legend: {label?: string, imageData: string, contentType?: string}[]}} SublayerLegend */
 /** @typedef {TreeNode & {id?: number}} EsriNode */
+
+// A group's id in the layer's list shows all of its sublayers, so the tree lists the sublayers instead
+/** @type {WeakMap<DynamicMapLayer, Set<number>>} */
+const groupIds = new WeakMap();
 
 /** @type {LayerTreeProvider<EsriDynamicLayerConfig, EsriNode>} */
 export const esriDynamicProvider = {
@@ -43,14 +50,21 @@ export const esriDynamicProvider = {
       request(config.layer, '/legend'),
       request(config.layer, '/'),
     ]);
-    return buildTree(config, info.layers ?? [], legendsById(legend.layers ?? []));
+    /** @type {Sublayer[]} */
+    const sublayers = info.layers ?? [];
+    groupIds.set(
+      config.layer,
+      new Set(sublayers.filter((sub) => sub.subLayerIds).map((sub) => sub.id))
+    );
+    return buildTree(config, sublayers, legendsById(legend.layers ?? []));
   },
 
   update({ layer }, map, { shown, hidden }) {
+    const groups = groupIds.get(layer) ?? new Set();
     const hiddenIds = new Set(hidden.map((node) => node.id));
     const shownIds = shown.map((node) => /** @type {number} */ (node.id));
     const kept = (layer.getLayers() ?? []).filter(
-      (id) => !hiddenIds.has(id) && !shownIds.includes(id)
+      (id) => !groups.has(id) && !hiddenIds.has(id) && !shownIds.includes(id)
     );
     layer.setLayers([...kept, ...shownIds]);
   },
@@ -58,8 +72,7 @@ export const esriDynamicProvider = {
 
 /** @type {LayerTreeProvider<EsriFeatureLayerConfig, TreeNode & {layer: Layer}>} */
 export const esriFeatureProvider = {
-  init: ({ layer }, map) => map.addLayer(layer),
-  load: ({ name, layer }) => ({ name, layer, checked: true }),
+  load: ({ name, layer, checked = true }) => ({ name, layer, checked }),
   update: leafletProvider.update,
 };
 
@@ -103,7 +116,14 @@ function legendsById(layers) {
  * @returns {EsriNode}
  */
 function buildTree(
-  { name, visibleLayers = [], subLayersList, allVisible = false },
+  {
+    name,
+    layer,
+    visibleLayers = layer.getLayers() ?? [],
+    subLayersList,
+    allVisible = false,
+    expanded,
+  },
   sublayers,
   legends
 ) {
@@ -128,5 +148,7 @@ function buildTree(
 
   const top = [...byId.values()].filter((sub) => sub.parentLayerId === -1).map(toNode);
   // A service with a single layer is shown as one row
-  return top.length === 1 && !top[0].children ? { ...top[0], name } : { name, children: top };
+  return top.length === 1 && !top[0].children
+    ? { ...top[0], name }
+    : { name, expanded, children: top };
 }

@@ -137,6 +137,11 @@ new L.LayerTreeControl([
 - Unchecking a group keeps the layers chosen inside it, so checking it again brings them back. If none were chosen,
   checking the group turns all of its layers on.
 - While a group is off, its rows show dimmed when you open it.
+- A layer that's already on the map when the control is added starts checked, as in Leaflet's layers control. Rows
+  with `checked: true` start checked too, and the control shows their layers. Either way the rules above apply: the
+  groups above a checked row start checked, and a group that starts checked with nothing chosen turns all of its
+  layers on.
+- Rows start closed, except those with `expanded: true`.
 
 ## API
 
@@ -168,18 +173,23 @@ Each entry has a `type`, which says how to read it, and a `name`.
 | `layer`    | A Leaflet layer.                                                                                                                                                                |
 | `children` | The rows of a group, as `{name, layer}` or `{name, children}`, instead of a `layer`.                                                                                            |
 | `legend`   | An image URL, a list of `{imageUrl, label}` or `{imageData, label}` (base64 PNG), or `{largeImageUrl}`. WMS layers get their legend from `GetLegendGraphic` unless you set one. |
+| `checked`  | Start checked and shown. Layers already on the map start checked without it.                                                                                                    |
+| `expanded` | Start open.                                                                                                                                                                     |
+
+The rows in `children` take the same fields.
 
 **`type: 'esriDynamic'`**, for an ArcGIS map service, with esri-leaflet on Leaflet 1.9:
 
-| Field           | Description                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| `layer`         | An `L.esri.dynamicMapLayer`. The control adds it to the map, and checking sublayers calls `setLayers`. |
-| `visibleLayers` | Ids of the sublayers that start checked.                                                               |
-| `subLayersList` | Only list these sublayers, as `[{id}]`.                                                                |
-| `allVisible`    | Start with every sublayer checked.                                                                     |
+| Field           | Description                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `layer`         | An `L.esri.dynamicMapLayer`. The control adds it to the map, and checking sublayers calls `setLayers`.             |
+| `visibleLayers` | Ids of the sublayers that start checked and shown. Defaults to the sublayers the layer shows, its `layers` option. |
+| `subLayersList` | Only list these sublayers, as `[{id}]`.                                                                            |
+| `allVisible`    | Start with every sublayer checked.                                                                                 |
+| `expanded`      | Start with the service's row open.                                                                                 |
 
-**`type: 'esriFeature'`**, for an `L.esri.featureLayer` in `layer`: one row, checked from the start, that adds the
-layer to the map and removes it.
+**`type: 'esriFeature'`**, for an `L.esri.featureLayer` in `layer`: one row that adds the layer to the map and
+removes it. It starts checked unless you set `checked: false`.
 
 ### Your own layer types
 
@@ -202,11 +212,12 @@ LayerTreeControl.registerProvider('geojson', {
 new LayerTreeControl([{ type: 'geojson', name: 'Parks', url: 'parks.geojson' }]).addTo(map);
 ```
 
-- `load(entry)` returns the row, or a promise of it: `{name, checked?, children?, legend?, legendImage?}`, where
-  `legend` is a list of `{src, label?}` and `legendImage` an image URL. Add any fields your provider needs, like
-  `layer` above.
+- `load(entry, map)` returns the row, or a promise of it: `{name, checked?, expanded?, children?, legend?,
+legendImage?}`, where `legend` is a list of `{src, label?}` and `legendImage` an image URL. Add any fields your
+  provider needs, like `layer` above. `map` tells which layers are already showing, to start their rows checked.
 - `update(entry, map, {shown, hidden})` runs when a checkbox changes. `shown` has the layers that became visible,
-  and `hidden` the rows that stopped being visible, groups included.
+  and `hidden` the rows that stopped being visible, groups included. It also runs once after `load`, to show the rows
+  that start checked.
 - `init(entry, map)`, optional, runs when the entry is added to a map.
 
 With TypeScript, `LayerTreeProvider<Entry, Node>` types the entry and the rows of a provider.

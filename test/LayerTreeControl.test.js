@@ -248,6 +248,80 @@ describe('leaflet layers', () => {
   });
 });
 
+describe('starting state', () => {
+  it('checks the layers that are already on the map', async () => {
+    const points = new L.LayerGroup().addTo(map);
+    const control = await addControl([{ type: 'leaflet', name: 'Points', layer: points }]);
+
+    expect(isChecked(row(control, 'Points'))).toBe(true);
+    expect(map.hasLayer(points)).toBe(true);
+  });
+
+  it('checks the groups of a layer that starts on the map', async () => {
+    const highways = new L.LayerGroup().addTo(map);
+    const control = await addControl([transportTree({ highways })]);
+
+    expect(['Transport', 'Roads', 'Highways'].map((name) => isChecked(row(control, name)))).toEqual(
+      [true, true, true]
+    );
+    expect(isChecked(row(control, 'Streets'))).toBe(false);
+  });
+
+  it('shows the layers of rows with checked: true', async () => {
+    const rails = new L.LayerGroup();
+    const control = await addControl([
+      {
+        type: 'leaflet',
+        name: 'Transport',
+        children: [{ name: 'Rails', layer: rails, checked: true }],
+      },
+    ]);
+
+    expect(map.hasLayer(rails)).toBe(true);
+    expect(isChecked(row(control, 'Transport'))).toBe(true);
+  });
+
+  it('shows every layer of a group that starts checked with none chosen', async () => {
+    const layers = {
+      highways: new L.LayerGroup(),
+      streets: new L.LayerGroup(),
+      rails: new L.LayerGroup(),
+    };
+    await addControl([{ ...transportTree(layers), checked: true }]);
+
+    expect(Object.values(layers).map((layer) => map.hasLayer(layer))).toEqual([true, true, true]);
+  });
+
+  it('keeps a group that starts checked to the layers chosen inside it', async () => {
+    const layers = { highways: new L.LayerGroup().addTo(map), streets: new L.LayerGroup() };
+    await addControl([{ ...transportTree(layers), checked: true }]);
+
+    expect(map.hasLayer(layers.streets)).toBe(false);
+  });
+
+  it('opens rows with expanded: true and leaves the others closed', async () => {
+    const config = transportTree();
+    config.expanded = true;
+    const control = await addControl([config]);
+
+    expect(isHidden(childrenOf(row(control, 'Transport')))).toBe(false);
+    expect(row(control, 'Transport').querySelector('button').getAttribute('aria-expanded')).toBe(
+      'true'
+    );
+    expect(isHidden(childrenOf(row(control, 'Roads')))).toBe(true);
+  });
+
+  it('can start a feature layer unchecked', async () => {
+    const parcels = createEsriLayer({});
+    const control = await addControl([
+      { type: 'esriFeature', name: 'Parcels', layer: parcels, checked: false },
+    ]);
+
+    expect(isChecked(row(control, 'Parcels'))).toBe(false);
+    expect(map.hasLayer(parcels)).toBe(false);
+  });
+});
+
 describe('checking groups', () => {
   it('shows every layer of a group checked with none chosen', async () => {
     const layers = {
@@ -416,12 +490,42 @@ describe('ArcGIS dynamic layers', () => {
     expect(layer.getLayers()).toEqual([0, 2, 3]);
   });
 
-  it('pre-checks visibleLayers without changing the visible sublayers', async () => {
+  it('starts with the visibleLayers checked and shown', async () => {
     const { control, layer } = await addCensus({ visibleLayers: [0] });
 
     expect(isChecked(row(control, 'Cities'))).toBe(true);
+    expect(isChecked(row(control, 'Census'))).toBe(true);
     expect(isChecked(row(control, 'Rails'))).toBe(false);
-    expect(layer.getLayers()).toEqual([]);
+    expect(layer.getLayers()).toEqual([0]);
+  });
+
+  it('checks the sublayers the service layer already shows', async () => {
+    const { control, layer } = await addCensus({}, { layers: [3] });
+
+    expect(['Census', 'Transport', 'Rails'].map((name) => isChecked(row(control, name)))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(isChecked(row(control, 'Roads'))).toBe(false);
+    expect(layer.getLayers()).toEqual([3]);
+  });
+
+  it('lists the sublayers of a group the service layer shows by its id', async () => {
+    const { control, layer } = await addCensus({}, { layers: [1] });
+
+    expect(isChecked(row(control, 'Roads'))).toBe(true);
+    expect(isChecked(row(control, 'Rails'))).toBe(true);
+    expect(layer.getLayers()).toEqual([2, 3]);
+
+    toggle(row(control, 'Roads'));
+    expect(layer.getLayers()).toEqual([3]);
+  });
+
+  it('opens the service row with expanded', async () => {
+    const { control } = await addCensus({ expanded: true });
+
+    expect(isHidden(childrenOf(row(control, 'Census')))).toBe(false);
   });
 
   it('shows the service legend swatches', async () => {

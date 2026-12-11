@@ -18,8 +18,13 @@ const control = new LayerTreeControl(
     {
       type: 'leaflet',
       name: 'Group',
+      expanded: true,
       children: [
-        { name: 'WMS', layer: new WMSTileLayer('https://example.com/wms', { layers: 'a' }) },
+        {
+          name: 'WMS',
+          layer: new WMSTileLayer('https://example.com/wms', { layers: 'a' }),
+          checked: true,
+        },
       ],
     },
   ],

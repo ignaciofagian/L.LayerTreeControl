@@ -1,4 +1,4 @@
-/** @import {Layer} from 'leaflet' */
+/** @import {Layer, Map as LeafletMap} from 'leaflet' */
 /** @import {LayerTreeProvider, TreeNode} from '../LayerTreeControl.js' */
 
 /**
@@ -8,6 +8,8 @@
  * @property {Layer} [layer]
  * @property {LegendConfig} [legend] Defaults to the WMS legend of WMS layers
  * @property {LeafletLayerConfig[]} [children]
+ * @property {boolean} [checked] Start checked; a layer already on the map does by default
+ * @property {boolean} [expanded] Start open
  */
 
 /**
@@ -29,11 +31,21 @@ export const leafletProvider = {
 
 /**
  * @param {LeafletLayerConfig} config
+ * @param {LeafletMap} map
  * @returns {LeafletNode}
  */
-function toNode({ name, layer, legend, children }) {
-  if (children) return { name, children: children.map(toNode) };
-  return { name, layer, ...(legend ? legendFields(legend) : { legendImage: wmsLegendUrl(layer) }) };
+function toNode({ name, layer, legend, children, checked, expanded }, map) {
+  if (children) {
+    return { name, checked, expanded, children: children.map((child) => toNode(child, map)) };
+  }
+  return {
+    name,
+    layer,
+    // A layer already on the map starts checked, as in Leaflet's layers control
+    checked: checked ?? (!!layer && map.hasLayer(layer)),
+    expanded,
+    ...(legend ? legendFields(legend) : { legendImage: wmsLegendUrl(layer) }),
+  };
 }
 
 /**
