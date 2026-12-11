@@ -702,6 +702,7 @@ function LeafletProvider(map) {
       url.searchParams.set('request', 'GetLegendGraphic');
       url.searchParams.set('format', 'image/png');
       url.searchParams.set('layer', serviceLayers);
+      url.searchParams.set('version', layer.wmsParams.version);
 
       var legend = {};
       legend.largeImageUrl = `${url.toString()}`;
