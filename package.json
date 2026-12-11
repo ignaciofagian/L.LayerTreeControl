@@ -3,12 +3,17 @@
   "version": "1.0.0",
   "description": "A leaflet plugin to group multiple types of layers in a tree structure",
   "main": "./src/L.LayerTreeControl.js",
+  "style": "./src/L.LayerTreeControl.css",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ignaciofagian/L.LayerTreeControl.git"
+  },
+  "homepage": "https://github.com/ignaciofagian/L.LayerTreeControl#readme",
+  "bugs": {
+    "url": "https://github.com/ignaciofagian/L.LayerTreeControl/issues"
   },
   "keywords": [
     "leaflet",
@@ -20,5 +25,8 @@
     "leaflet-control"
   ],
   "author": "Ignacio Fagian",
-  "license": "MIT"
+  "license": "MIT",
+  "peerDependencies": {
+    "leaflet": ">=1.0.0"
+  }
 }
