@@ -41,6 +41,12 @@ control.addLayer({
   name: 'Tiles',
   layer: new TileLayer('https://example.com/{z}/{x}/{y}.png'),
 });
+control.addLayer({
+  type: 'wms',
+  name: 'GeoServer group',
+  layer: new WMSTileLayer('https://example.com/geoserver/wms', { layers: 'topp:group' }),
+  expanded: true,
+});
 
 // options on an instance have the defaults filled in
 const title: string = control.options.title;

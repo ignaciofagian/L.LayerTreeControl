@@ -209,6 +209,32 @@ new LayerTreeControl([
 A style function that depends on each feature can't be read back, so list its classes as legend items, each with
 its `style` and `label`.
 
+**`type: 'wms'`**, for a layer group on a WMS server such as GeoServer, MapServer or QGIS Server. The control reads
+the server's `GetCapabilities` and lists the group's layers, with the legend each one publishes:
+
+```js
+new LayerTreeControl([
+  {
+    type: 'wms',
+    name: 'Transport',
+    layer: new WMSTileLayer('https://example.com/geoserver/wms', {
+      layers: 'roads:transport',
+      format: 'image/png',
+      transparent: true,
+    }),
+  },
+]).addTo(map);
+```
+
+| Field      | Description                                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`    | A WMS tile layer whose `layers` names a layer group, or several layers. Checking rows sets its `layers` to the checked ones, in the server's order, so the map still requests one image. |
+| `checked`  | Start checked and shown. A layer already on the map starts with all of its layers checked.                                                                                               |
+| `expanded` | Start with the layer's row open.                                                                                                                                                         |
+
+The server must allow requests from your page's origin (CORS) for the control to read its capabilities. If it
+can't, the layer shows as a single row.
+
 **`type: 'esriDynamic'`**, for an ArcGIS map service, with esri-leaflet on Leaflet 1.9:
 
 | Field           | Description                                                                                                        |
