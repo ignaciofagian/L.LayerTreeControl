@@ -241,8 +241,8 @@ npm test                          # lint, type tests, and browser tests on Leafl
 npm run build                     # dist/ and the type declarations
 ```
 
-The demos in `example/` load `../src` and `../dist`: run `npm run build`, then serve the repository root, for example
-with `python -m http.server`.
+To try the demos, serve the repository root, for example with `python -m http.server`, and open `example/`.
+`index.html` and `v1.html` load the source in `../src`; `global.html` loads the published script build from jsDelivr.
 
 ## License
 
