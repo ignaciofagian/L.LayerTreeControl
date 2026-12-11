@@ -168,15 +168,46 @@ Each entry has a `type`, which says how to read it, and a `name`.
 
 **`type: 'leaflet'`**, for any Leaflet layer or a group of them:
 
-| Field      | Description                                                                                                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layer`    | A Leaflet layer.                                                                                                                                                                |
-| `children` | The rows of a group, as `{name, layer}` or `{name, children}`, instead of a `layer`.                                                                                            |
-| `legend`   | An image URL, a list of `{imageUrl, label}` or `{imageData, label}` (base64 PNG), or `{largeImageUrl}`. WMS layers get their legend from `GetLegendGraphic` unless you set one. |
-| `checked`  | Start checked and shown. Layers already on the map start checked without it.                                                                                                    |
-| `expanded` | Start open.                                                                                                                                                                     |
+| Field      | Description                                                                                                                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`    | A Leaflet layer.                                                                                                                                                                                                                                                |
+| `children` | The rows of a group, as `{name, layer}` or `{name, children}`, instead of a `layer`.                                                                                                                                                                            |
+| `legend`   | An image URL, a list of items, or `{largeImageUrl}`. An item is `{imageUrl, label}`, `{imageData, label}` (base64 PNG), or `{style, label}` to draw a swatch from Leaflet path options. WMS layers get their legend from `GetLegendGraphic` unless you set one. |
+| `checked`  | Start checked and shown. Layers already on the map start checked without it.                                                                                                                                                                                    |
+| `expanded` | Start open.                                                                                                                                                                                                                                                     |
 
 The rows in `children` take the same fields.
+
+Vector layers such as GeoJSON can describe their legend with the same path options they're drawn with. The
+swatch is a filled square, a line with `fill: false`, or a circle with `radius`, using Leaflet's defaults for
+anything left out:
+
+```js
+const parks = { color: '#2a2', fillOpacity: 0.4 };
+const trails = { color: '#a52', fill: false, dashArray: '4 2' };
+
+new LayerTreeControl([
+  {
+    type: 'leaflet',
+    name: 'Outdoors',
+    children: [
+      {
+        name: 'Parks',
+        layer: new GeoJSON(parksData, { style: parks }),
+        legend: [{ style: parks }],
+      },
+      {
+        name: 'Trails',
+        layer: new GeoJSON(trailsData, { style: trails }),
+        legend: [{ style: trails }],
+      },
+    ],
+  },
+]).addTo(map);
+```
+
+A style function that depends on each feature can't be read back, so list its classes as legend items, each with
+its `style` and `label`.
 
 **`type: 'esriDynamic'`**, for an ArcGIS map service, with esri-leaflet on Leaflet 1.9:
 

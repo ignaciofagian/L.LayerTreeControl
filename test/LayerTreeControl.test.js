@@ -61,6 +61,11 @@ const censusInfo = {
 
 const swatch = (label) => ({ label, contentType: 'image/png', imageData: 'iVBORw0KGgo=' });
 
+// The shape inside an SVG data URL drawn for a legend swatch
+const swatchShape = (src) =>
+  new DOMParser().parseFromString(decodeURIComponent(src.split(',')[1]), 'image/svg+xml')
+    .documentElement.firstElementChild;
+
 const censusLegend = {
   layers: [
     { layerId: 0, legend: [swatch('City')] },
@@ -434,6 +439,43 @@ describe('legends', () => {
     const img = row(control, 'Parks').querySelector('.tree-legend-sm img');
 
     expect(img.src).toBe('https://img.invalid/parks.png');
+  });
+
+  it('draws legend swatches from Leaflet path styles', async () => {
+    const control = await addControl([
+      {
+        type: 'leaflet',
+        name: 'Survey',
+        layer: new L.GeoJSON(),
+        legend: [
+          { label: 'Parks', style: { color: '#2a2', fillOpacity: 0.4 } },
+          { label: 'Trails', style: { color: '#a52', fill: false, dashArray: '4 2' } },
+          { label: 'Wells', style: { color: '#22a', radius: 6 } },
+        ],
+      },
+    ]);
+    const [park, trail, well] = [...childrenOf(row(control, 'Survey')).querySelectorAll('img')].map(
+      (img) => swatchShape(img.src)
+    );
+
+    expect([park.tagName, trail.tagName, well.tagName]).toEqual(['rect', 'path', 'circle']);
+    expect([park.getAttribute('fill'), park.getAttribute('fill-opacity')]).toEqual(['#2a2', '0.4']);
+    expect([trail.getAttribute('fill'), trail.getAttribute('stroke-dasharray')]).toEqual([
+      'none',
+      '4 2',
+    ]);
+    expect(well.getAttribute('stroke')).toBe('#22a');
+  });
+
+  it('keeps style values out of the swatch markup', async () => {
+    const color = '"/><script>alert(1)</script>';
+    const control = await addControl([
+      { type: 'leaflet', name: 'Parks', layer: new L.LayerGroup(), legend: [{ style: { color } }] },
+    ]);
+    const shape = swatchShape(row(control, 'Parks').querySelector('.tree-legend-sm img').src);
+
+    expect(shape.ownerDocument.querySelector('script')).toBeNull();
+    expect(shape.getAttribute('stroke')).toBe(color);
   });
 
   it('renders no legends when renderLegends is false', async () => {

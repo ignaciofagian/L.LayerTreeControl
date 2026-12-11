@@ -1,4 +1,4 @@
-/** @import {Layer, Map as LeafletMap} from 'leaflet' */
+/** @import {Layer, Map as LeafletMap, PathOptions} from 'leaflet' */
 /** @import {LayerTreeProvider, TreeNode} from '../LayerTreeControl.js' */
 
 /**
@@ -13,8 +13,16 @@
  */
 
 /**
- * An image URL, images with labels, or one large image shown when the row is expanded.
- * @typedef {string | {imageUrl?: string, imageData?: string, label?: string}[] | {largeImageUrl: string}} LegendConfig
+ * An image URL, a list of items, or one large image shown when the row is expanded. Each item has an image,
+ * or a `style` with the Leaflet path options the layer is drawn with, to draw a swatch from.
+ * @typedef {string | LegendItemConfig[] | {largeImageUrl: string}} LegendConfig
+ */
+
+/** @typedef {{imageUrl?: string, imageData?: string, style?: SwatchStyle, label?: string}} LegendItemConfig */
+
+/**
+ * A circle with `radius`, a line with `fill: false`, and a filled square otherwise.
+ * @typedef {PathOptions & {radius?: number}} SwatchStyle
  */
 
 /** @typedef {TreeNode & {layer?: Layer}} LeafletNode */
@@ -56,11 +64,63 @@ function legendFields(legend) {
   if (typeof legend === 'string') return { legend: [{ src: legend }] };
   if (!Array.isArray(legend)) return { legendImage: legend.largeImageUrl };
   return {
-    legend: legend.map(({ imageUrl, imageData, label }) => ({
-      src: imageData ? `data:image/png;base64,${imageData}` : (imageUrl ?? ''),
+    legend: legend.map(({ imageUrl, imageData, style, label }) => ({
+      src: style
+        ? swatchUrl(style)
+        : imageData
+          ? `data:image/png;base64,${imageData}`
+          : (imageUrl ?? ''),
       label,
     })),
   };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * Draws a legend swatch with Leaflet's path defaults, so `{color}` alone looks like the default style.
+ * @param {SwatchStyle} style
+ */
+function swatchUrl({
+  stroke = true,
+  color = '#3388ff',
+  weight = 3,
+  opacity = 1,
+  dashArray,
+  fill = true,
+  fillColor = color,
+  fillOpacity = 0.2,
+  radius,
+}) {
+  const [tag, shape] =
+    radius !== undefined
+      ? ['circle', { cx: 8, cy: 8, r: 5 }]
+      : fill
+        ? ['rect', { x: 2, y: 2, width: 12, height: 12 }]
+        : ['path', { d: 'M1 12 L6 6 L10 10 L15 4' }];
+  const svg = svgElement('svg', { width: 16, height: 16, viewBox: '0 0 16 16' });
+  svg.append(
+    svgElement(tag, {
+      ...shape,
+      stroke: stroke ? color : 'none',
+      'stroke-width': Math.min(weight, 4),
+      'stroke-opacity': opacity,
+      'stroke-dasharray': String(dashArray ?? 'none'),
+      fill: fill ? (fillColor ?? color) : 'none',
+      'fill-opacity': fillOpacity,
+    })
+  );
+  return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+}
+
+/**
+ * @param {string} tag
+ * @param {Record<string, string | number>} attributes
+ */
+function svgElement(tag, attributes) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, String(value));
+  return el;
 }
 
 /** @param {Layer} [layer] */

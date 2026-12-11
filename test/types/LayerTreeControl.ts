@@ -17,6 +17,12 @@ const control = new LayerTreeControl(
     { type: 'leaflet', name: 'Parks', layer: new LayerGroup(), legend: 'parks.png' },
     {
       type: 'leaflet',
+      name: 'Trails',
+      layer: new LayerGroup(),
+      legend: [{ label: 'Trail', style: { color: '#a52', fill: false, dashArray: [4, 2] } }],
+    },
+    {
+      type: 'leaflet',
       name: 'Group',
       expanded: true,
       children: [

@@ -27,7 +27,7 @@
     </nav>
 
     <script type="module">
-      import { LeafletMap, TileLayer, WMSTileLayer } from 'leaflet';
+      import { GeoJSON, LeafletMap, TileLayer, WMSTileLayer } from 'leaflet';
       import { LayerTreeControl } from 'leaflet-layer-tree';
 
       const map = new LeafletMap('map').setView([34.54, -94.28], 4);
@@ -44,7 +44,46 @@
           transparent: true,
         });
 
+      // GeoJSON layers draw their legend swatches from the same style they use on the map
+      const areaStyle = { color: '#2a7', fillOpacity: 0.35 };
+      const routeStyle = { color: '#c52', weight: 4, fill: false, dashArray: '8 4' };
+      const geojson = (geometry, style) => new GeoJSON({ type: 'Feature', geometry }, { style });
+      const area = geojson(
+        {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [-102, 37],
+              [-94.6, 37],
+              [-94.6, 40],
+              [-102, 40],
+              [-102, 37],
+            ],
+          ],
+        },
+        areaStyle
+      );
+      const route = geojson(
+        {
+          type: 'LineString',
+          coordinates: [
+            [-104.99, 39.74],
+            [-97.52, 35.47],
+            [-95.37, 29.76],
+          ],
+        },
+        routeStyle
+      );
+
       new LayerTreeControl([
+        {
+          type: 'leaflet',
+          name: 'Field survey (GeoJSON)',
+          children: [
+            { name: 'Study area', layer: area, legend: [{ style: areaStyle }] },
+            { name: 'Route', layer: route, legend: [{ style: routeStyle }] },
+          ],
+        },
         {
           type: 'leaflet',
           name: 'MapServer demo (WMS)',
