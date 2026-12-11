@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LayerTreeControl with Leaflet 1.9</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="../src/LayerTreeControl.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <!-- 1.9 has no ESM package entry, so map leaflet to its ESM build explicitly -->
+    <script type="importmap">
+      {
+        "imports": {
+          "leaflet": "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js",
+          "leaflet-layer-tree": "../src/LayerTreeControl.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="map"></div>
+    <nav class="demo-nav">
+      <a href="index.html">Leaflet 2</a> · Leaflet 1.9, as an ES module ·
+      <a href="global.html">script tag + ArcGIS</a>
+    </nav>
+
+    <script type="module">
+      import * as L from 'leaflet';
+      import { LayerTreeControl } from 'leaflet-layer-tree';
+
+      const map = new L.Map('map').setView([34.54, -94.28], 4);
+
+      new L.TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+
+      const wms = (layers) =>
+        new L.TileLayer.WMS('https://demo.mapserver.org/cgi-bin/wms', {
+          layers,
+          format: 'image/png',
+          transparent: true,
+        });
+
+      new LayerTreeControl([
+        {
+          type: 'leaflet',
+          name: 'MapServer demo (WMS)',
+          children: [
+            {
+              name: 'Boundaries',
+              children: [
+                { name: 'Continents', layer: wms('continents') },
+                { name: 'Countries', layer: wms('country_bounds') },
+              ],
+            },
+            { name: 'Cities', layer: wms('cities') },
+          ],
+        },
+      ]).addTo(map);
+    </script>
+  </body>
+</html>

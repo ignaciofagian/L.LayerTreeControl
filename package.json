@@ -1,14 +1,33 @@
 {
   "name": "leaflet-layer-tree",
-  "version": "1.0.0",
-  "description": "A leaflet plugin to group multiple types of layers in a tree structure",
-  "main": "./src/L.LayerTreeControl.js",
-  "style": "./src/L.LayerTreeControl.css",
+  "version": "2.0.0",
+  "description": "A Leaflet control that groups Leaflet, WMS and ArcGIS layers in a tree, with their legends",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/types/LayerTreeControl.d.ts",
+      "default": "./src/LayerTreeControl.js"
+    },
+    "./LayerTreeControl.css": "./src/LayerTreeControl.css"
+  },
+  "types": "./dist/types/LayerTreeControl.d.ts",
+  "style": "./src/LayerTreeControl.css",
+  "files": [
+    "src",
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
-    "lint": "eslint src",
+    "build": "rolldown --config build/rolldown.config.js && tsc",
+    "prepublishOnly": "npm run build",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm run lint && npm run test:types && vitest run",
+    "test:types": "tsc && tsc -p test/types"
   },
   "repository": {
     "type": "git",
@@ -20,20 +39,33 @@
   },
   "keywords": [
     "leaflet",
+    "leaflet-plugin",
+    "leaflet-control",
+    "layer-tree",
+    "layers",
+    "legend",
+    "wms",
+    "arcgis",
     "esri-leaflet",
-    "control",
-    "leaflet-layer-tree",
-    "map",
-    "javascript",
-    "leaflet-control"
+    "map"
   ],
   "author": "Ignacio Fagian",
   "license": "MIT",
   "peerDependencies": {
-    "leaflet": ">=1.0.0"
+    "leaflet": "^1.9.0 || ^2.0.0-beta.1"
   },
   "devDependencies": {
-    "eslint": "^8.57.0",
-    "prettier": "^3.3.0"
+    "@eslint/js": "^10.0.1",
+    "@vitest/browser-playwright": "^5.1.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-baseline-js": "^0.7.7",
+    "globals": "^17.15.0",
+    "leaflet": "^2.0.0-beta.6",
+    "leaflet-v1": "npm:leaflet@^1.9.4",
+    "playwright": "^1.66.0",
+    "prettier": "^3.3.0",
+    "rolldown": "^1.5.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
