@@ -1,0 +1,17 @@
+html,
+body,
+#map {
+  height: 100%;
+  margin: 0;
+}
+
+.demo-nav {
+  position: absolute;
+  z-index: 1000;
+  bottom: 24px;
+  left: 10px;
+  padding: 6px 10px;
+  font: 13px/1.4 sans-serif;
+  background: white;
+  border: 1px solid gray;
+}
