@@ -1,6 +1,5 @@
 # L.LayerTreeControl
 
-[![CI](https://github.com/ignaciofagian/L.LayerTreeControl/actions/workflows/ci.yml/badge.svg)](https://github.com/ignaciofagian/L.LayerTreeControl/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/leaflet-layer-tree.svg)](https://www.npmjs.com/package/leaflet-layer-tree)
 [![license](https://img.shields.io/github/license/ignaciofagian/L.LayerTreeControl.svg)](LICENSE)
 [![Leaflet](https://img.shields.io/badge/leaflet-%E2%89%A51.0-green)](https://leafletjs.com/)
