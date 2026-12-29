@@ -300,6 +300,11 @@ With TypeScript, `LayerTreeProvider<Entry, Node>` types the entry and the rows o
 
 See the [changelog](CHANGELOG.md) for everything that changed.
 
+## Questions
+
+Ask in [Discussions](https://github.com/ignaciofagian/L.LayerTreeControl/discussions). For bugs, open an
+[issue](https://github.com/ignaciofagian/L.LayerTreeControl/issues).
+
 ## Development
 
 ```bash
